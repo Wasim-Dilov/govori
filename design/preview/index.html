@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Govori playable preview</title>
+<meta name="claude:search" content="A playable phone-sized preview of a Bulgarian learning app for complete beginners. The learner joins an illustrated family table in a courtyard, learns six Cyrillic letters, makes small talk and gets through a family meal by listening and speaking aloud. Sunny illustrated look with spoken Bulgarian audio. Similar to a language learning app such as Duolingo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#3b1a26;--tomato:#d9341f;--deep:#a92213;--sun:#f9bd36;--teal:#0f6f70;--sky:#a9dde6;--cloth:#fffaf0;--soft:#6e4b55}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--teal);color:var(--ink);font:400 16px/1.4 Rubik,"Avenir Next",system-ui,sans-serif;font-feature-settings:"locl" 0;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+h1,h2,p{margin:0}
+#app{position:relative;height:100%;max-width:440px;margin:auto;overflow:hidden;background:var(--cloth)}
+@media(min-width:700px) and (min-height:640px){#app{height:min(100% - 40px,900px);margin-top:20px;border-radius:36px}}
+svg{display:block}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+
+.home .scene{flex:1;min-height:0;position:relative;background:var(--sky)}
+.home .scene svg{width:100%;height:100%}
+.brand{position:absolute;left:24px;top:max(20px,env(safe-area-inset-top));font-weight:900;font-size:44px;line-height:1;color:var(--ink)}
+.panel{background:var(--cloth);padding:20px 20px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+.panel h1{font-size:27px;line-height:1.1;font-weight:900}
+.panel p{color:var(--soft)}
+.stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stop{border-radius:18px;padding:12px 10px;text-align:left;font-weight:700;line-height:1.15;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+.stop{position:relative}.stop b{font-size:24px;font-weight:900;line-height:1}
+.stop:nth-child(1){background:var(--tomato)}.stop:nth-child(2){background:var(--teal)}.stop:nth-child(3){background:var(--sun);color:var(--ink)}
+.stop.done::after{content:"✓";position:absolute;right:10px;bottom:34px;font-size:18px}
+
+.lesson{background:var(--bg,var(--sun));transition:background .35s}
+.top{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 8px}
+.close{width:44px;height:44px;border-radius:50%;background:#fff;font-size:22px;font-weight:700;line-height:44px}
+.bar{flex:1;height:12px;border-radius:9px;background:#0002;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:9px;transition:width .4s}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.stage>svg.full{position:absolute;inset:0;width:100%;height:100%}
+.foot{background:var(--cloth);border-radius:28px 28px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom));display:grid;gap:12px;min-height:262px;align-content:space-between}
+.foot h2{font-size:23px;line-height:1.15;font-weight:900}
+.bg{font-weight:900;font-size:32px;line-height:1.1}
+.tr{font-size:20px;color:var(--soft)}.tr b{color:var(--deep);font-weight:700}
+.en{color:var(--soft)}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.btn{min-height:56px;border-radius:18px;background:var(--tomato);color:#fff;font-weight:700;font-size:18px;padding:8px 14px}
+.btn:active{background:var(--deep)}
+.btn.alt{background:#f3e3d3;color:var(--ink)}
+.btn:disabled{background:#eadfd6;color:#6f5a60;cursor:default}
+.say{position:absolute;left:16px;right:16px;top:8px;background:#fff;border-radius:22px;padding:12px 16px;display:flex;gap:12px;align-items:center;text-align:left}
+.say::after{content:"";position:absolute;left:var(--tail,50%);bottom:-13px;border:14px solid transparent;border-top-color:#fff;border-bottom:0;margin-left:-14px}
+.say .bg{font-size:20px}
+.say small{display:block;font-size:15px;color:var(--soft)}
+.spk{flex:none;width:48px;height:48px;border-radius:50%;background:var(--tomato);display:grid;place-items:center}
+.spk svg{width:24px;height:24px}
+
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:100%;height:100%}
+.lt{position:relative;padding:6px 0}
+.lt svg{width:100%;height:100%}
+.lt.on::after{content:"";position:absolute;right:12px;top:12px;width:14px;height:14px;border-radius:50%;background:#fff}
+.lt.now svg{animation:pop .4s}
+@keyframes pop{40%{transform:scale(1.14) rotate(-3deg)}}
+.pic svg{width:min(62vw,250px,34vh);height:auto}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{min-height:72px;border-radius:18px;background:#f3e3d3;font-weight:900;font-size:36px}
+.tile.no{background:#d9ccc6;color:#6f5a60}.tile.yes{background:var(--teal);color:#fff}
+.slots{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.slot{width:62px;height:70px;border-radius:16px;background:#ffffff66;font-weight:900;font-size:44px;display:grid;place-items:center}
+.slot.f{background:#fff}
+.rise{animation:rise .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(60px)}}
+.mouth-open{display:none}
+.talking .mouth-open{display:block;animation:chat .28s infinite alternate}.talking .mouth-shut{display:none}
+@keyframes chat{from{transform:scaleY(.35)}}
+.mouth-open{transform-box:fill-box;transform-origin:50% 50%}
+.clink{animation:clink .7s}
+@keyframes clink{0%{transform:translateY(0)}45%{transform:translateY(-44px)}}
+.note{font-size:15px;color:var(--soft)}
+.sy{display:flex;flex-wrap:wrap;column-gap:.42em;row-gap:4px}
+.wd{display:flex}
+.s{display:flex;flex-direction:column;align-items:center;padding:0 1px;transform-origin:50% 60%;transition:transform .13s,color .13s}
+.s b{font-weight:900;font-size:32px;line-height:1.1;white-space:pre}
+.s i{font-style:normal;font-size:16px;color:var(--soft)}
+.s::before{content:"";width:8px;height:8px;border-radius:50%;background:#e3cbb9;margin-bottom:3px;transition:background .13s,transform .13s}
+.s.st::before{width:26px;background:var(--sun);border-radius:9px}.s.st i{color:var(--deep);font-weight:700}
+.s.on{color:var(--tomato);transform:translateY(-6px) scale(1.04)}.s.st.on{transform:translateY(-9px) scale(1.09)}.s.on::before{background:var(--tomato)}
+.alive{animation:breathe 3.4s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:translateY(-3px)}}
+.talking{animation:nod .5s ease-in-out infinite alternate}
+@keyframes nod{from{transform:rotate(-1.2deg)}to{transform:rotate(1.4deg) translateY(-2px)}}
+.eyes{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4.6s infinite}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
+.sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 4.2s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.4deg)}}
+.cloud{animation:drift 34s linear infinite}
+@keyframes drift{from{transform:translateX(-170px)}to{transform:translateX(500px)}}
+.rays{transform-box:fill-box;transform-origin:50% 50%;animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.fly{offset-path:path("M-30 260C60 120 130 300 210 190S330 120 440 230");offset-rotate:0deg;animation:fly 15s linear infinite}
+@keyframes fly{to{offset-distance:100%}}
+.wing{transform-box:fill-box;animation:flap .22s infinite alternate}.wing.l{transform-origin:100% 50%}.wing.r{transform-origin:0 50%}
+@keyframes flap{to{transform:scaleX(.25)}}
+.steam path{animation:steam 2.6s ease-out infinite;opacity:0}.steam path:nth-child(2){animation-delay:.8s}.steam path:nth-child(3){animation-delay:1.6s}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}35%{opacity:.85}100%{opacity:0;transform:translateY(-26px)}}
+.serve{animation:serve .9s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes serve{from{transform:translate(-190px,-34px) rotate(-7deg)}}
+.cam-l{animation:cam .8s cubic-bezier(.3,.7,.2,1) both;transform-origin:28% 62%}.cam-r{animation:cam .8s cubic-bezier(.3,.7,.2,1) both;transform-origin:72% 62%}.cam-c{animation:cam .8s cubic-bezier(.3,.7,.2,1) both;transform-origin:50% 62%}
+@keyframes cam{to{transform:scale(1.09)}}
+.gl,.gr{animation:gl 1.5s cubic-bezier(.4,0,.2,1) both}.gr{animation-name:gr}
+@keyframes gl{0%{transform:none}38%,62%{transform:translate(13px,-96px) rotate(14deg)}48%{transform:translate(17px,-96px) rotate(20deg)}100%{transform:none}}
+@keyframes gr{0%{transform:none}38%,62%{transform:translate(-9px,-102px) rotate(-14deg)}48%{transform:translate(-13px,-102px) rotate(-20deg)}100%{transform:none}}
+.spark{opacity:0;transform-box:fill-box;transform-origin:50% 50%;animation:spark .6s .62s ease-out}
+@keyframes spark{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.5)}}
+.cheer{animation:cheer .55s ease-in-out 6 alternate}
+@keyframes cheer{to{transform:translateY(-13px) rotate(2deg)}}
+.foot{animation:up .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(36px)}}
+.say{animation:bub .4s .1s cubic-bezier(.2,1.3,.4,1) both;transform-origin:var(--tail,50%) 100%}
+@keyframes bub{from{transform:scale(.4);opacity:0}}
+.big{width:100%;height:100%;display:grid;place-items:center}
+.big svg{width:min(84%,42vh);height:auto;overflow:visible}
+.big .ch{transform-box:fill-box;transform-origin:50% 100%;animation:grow .6s 1s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes grow{from{transform:scaleY(0)}}
+.big .ob{transform-box:view-box;transform-origin:50% 50%;animation:settle 1.5s cubic-bezier(.5,0,.2,1.1) both}
+@keyframes settle{0%{transform:translate(var(--dx),var(--dy)) scale(0)}28%,58%{transform:translate(var(--dx),var(--dy)) scale(var(--z,2.1))}100%{transform:none}}
+.wipe{animation:wipe .55s cubic-bezier(.6,0,.2,1)}
+@keyframes wipe{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
+.only .ch{visibility:hidden}.only .ob,.whole .ob{transform-box:view-box;transform-origin:50% 50%;transition:transform .45s cubic-bezier(.3,.8,.3,1.1)}.only .ob{transform:translate(var(--dx),var(--dy)) scale(var(--z,1.9))}.only svg,.whole svg{width:min(70vw,38vh,300px);height:auto;overflow:visible}
+.whole .ch{transform-box:fill-box;transform-origin:50% 100%;animation:grow .5s cubic-bezier(.2,1.4,.4,1) both}
+.ring{position:relative;overflow:hidden}.ring::before{content:"";position:absolute;inset:0;background:#fff3;transform-origin:0 0;animation:fill 4s linear both}
+@keyframes fill{from{transform:scaleX(0)}}
+.vinebtn{position:absolute;right:16px;top:max(18px,env(safe-area-inset-top));min-height:48px;border-radius:24px;background:#fff;font-weight:700;padding:0 16px 0 10px;display:flex;align-items:center;gap:6px}
+.home .scene .vinebtn svg{width:30px;height:32px}
+.sheet{position:absolute;inset:0;background:var(--cloth);overflow:auto;padding:max(14px,env(safe-area-inset-top)) 20px 24px;animation:up .35s cubic-bezier(.2,.8,.2,1)}
+.sheet .close{background:#f3e3d3}.sheet h1{font-size:27px;font-weight:900;margin:14px 0 6px}
+.bunch{display:block;width:min(74%,250px);margin:8px auto}
+.it{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #ecdccd}
+.it u{width:20px;height:20px;border-radius:50%}
+.sheet .btn{box-shadow:0 0 0 24px var(--cloth);position:sticky;bottom:0;width:100%;margin-top:14px}
+.ripe{transform-box:fill-box;transform-origin:50% 50%;animation:ripe .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes ripe{from{transform:scale(0)}}
+.bad{animation:bad .3s}@keyframes bad{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media(max-height:700px){.foot{min-height:226px;padding-top:14px}.panel{padding-top:14px;gap:10px}.stop{min-height:76px}.bg,.s b{font-size:28px}.say{padding:8px 12px}.say .bg{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), app=$('#app');
+let done={};try{done=JSON.parse(localStorage.getItem('govori-preview')||'{}')||{}}catch{}
+const save=()=>{try{localStorage.setItem('govori-preview',JSON.stringify(done))}catch{}};
+
+// ---------- what is learned, and how well it is remembered
+// Syllables are split with "-", the stressed one starts with "*". `n` is how many syllables each clip covers.
+const P={
+ hello:{bg:'Здра-*вей-те!',tr:'zdra-*vey-te',en:'Hello (polite)',cue:'Greet Baba politely',sa:['zdraveyte'],n:[3]},
+ well:{bg:'До-*бре съм.',tr:'do-*bre săm',en:"I'm well",cue:"Say you're well",sa:['dobresam'],n:[3]},
+ andyou:{bg:'А *Ви-е?',tr:'a *vi-e',en:'And you? (polite)',cue:'Ask her back: and you?',sa:['avie'],n:[3]},
+ meet:{bg:'При-*ят-но ми е!',tr:'pri-*yat-no mi e',en:'Nice to meet you',cue:"Say it's nice to meet him",sa:['priyatno'],n:[5]},
+ cheers:{bg:'Наз-*дра-ве!',tr:'naz-*dra-ve',en:'Cheers!',cue:'Raise your glass and answer',sa:['nazdrave'],n:[3]},
+ thanks:{bg:'Бла-го-да-*ря!',tr:'bla-go-da-*rya',en:'Thank you',cue:'Thank her',sa:['blagodarya'],n:[4]},
+ tasty:{bg:'*Мно-го е *вкус-но!',tr:'*mno-go e *vkus-no',en:'It is very tasty',cue:'Tell her it is very tasty',sa:['vkusnof'],alt:['vkusno'],n:[5]},
+ yes:{bg:'*Да, *мо-ля!',tr:'*da *mo-lya',en:'Yes, please',cue:'Say yes, please',sa:['da','molya'],n:[1,2]},
+ dinner:{bg:'Бла-го-да-*ря за ве-*че-ря-та!',tr:'bla-go-da-*rya za ve-*che-rya-ta',en:'Thank you for dinner',cue:'Thank them for dinner',sa:['vecheryata'],alt:['vecheryatam'],n:[9]}
+};
+const IDS=['А','М','Т','Е','К','О','мама','тате','hello','well','andyou','meet','cheers','thanks','tasty','yes','dinner'];
+const DAY=864e5,GAP=[1,2,4,7,15,30];
+let mem={};try{mem=JSON.parse(localStorage.getItem('govori-preview-memory')||'{}')||{}}catch{}
+/** First success plants it. After that, only remembering it once it is due makes it stronger. */
+function know(id,ok){const m=mem[id],now=Date.now();
+ if(!m){if(ok)mem[id]={s:0,due:now+DAY}}
+ else if(!ok){m.s=Math.max(0,m.s-1);m.due=now+DAY}
+ else if(m.due<=now){m.s=Math.min(5,m.s+1);m.due=now+GAP[m.s]*DAY}
+ try{localStorage.setItem('govori-preview-memory',JSON.stringify(mem))}catch{}}
+const tone=id=>!id||!mem[id]?'#dcebc3':['#8bbf4d','#d9789a','#b8437a','#93407a','#7a2d63','#5b1c4c'][mem[id].s];
+const plain=x=>x.replace(/[-*]/g,'');
+const label=id=>P[id]?[plain(P[id].bg),P[id].en]:id.length>1?[id,id==='мама'?'mum':'dad']:[id+' '+id.toLowerCase(),'letter'];
+
+// ---------- sound
+let cur=null,turn=0;
+function stop(){turn++;if(cur){cur.pause();cur=null}document.querySelectorAll('.talking').forEach(e=>e.classList.remove('talking'))}
+async function play(list,who,parts){
+  stop();const t=turn;const el=who&&document.getElementById('p-'+who);
+  el?.classList.add('talking');let from=0;
+  const all=[...document.querySelectorAll('.foot .s')];
+  for(const [n,f] of [].concat(list).entries()){
+    if(t!==turn)return;
+    const mine=parts?all.slice(from,from+=parts[n]):[];
+    const w=mine.map(e=>e.classList.contains('st')?1.7:1),sum=w.reduce((x,y)=>x+y,0);
+    await new Promise(r=>{const au=cur=new Audio('a/'+f+'.mp3');let raf;const end=()=>{cancelAnimationFrame(raf);mine.forEach(e=>e.classList.remove('on'));r()};
+      const tick=()=>{if(au.duration){let x=(au.currentTime/au.duration-.06)/.8*sum,i=0;while(i<w.length&&x>w[i])x-=w[i++];mine.forEach((e,j)=>e.classList.toggle('on',j===i&&x>=0))}raf=requestAnimationFrame(tick)};
+      au.onended=au.onerror=end;au.onpause=()=>t!==turn&&end();if(mine.length)tick();au.play().catch(end)});
+  }
+  if(t===turn)el?.classList.remove('talking');
+}
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="#fff"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
+
+// ---------- people
+const FOLK={
+ baba:{skin:'#f3c6a3',sh:'#e2a985',top:'#0f6f70',top2:'#0b5758',hair:'#e9e4df',
+  back:'<circle cy="-88" r="17" fill="#d6cec8"/><ellipse cy="-54" rx="36" ry="35" fill="#e9e4df"/>',
+  front:'<path d="M-30-50C-30-84-8-84 0-76C8-84 30-84 30-50C22-66 10-70 0-70C-10-70-22-66-30-50Z" fill="#e9e4df"/><g fill="none" stroke="#a92213" stroke-width="2.500"><circle cx="-11" cy="-45" r="9"/><circle cx="11" cy="-45" r="9"/><path d="M-2-45h4"/></g>',
+  chest:'<path d="M-15 1L0 24L15 1L22 5L0 38L-22 5Z" fill="#fff"/><path d="M-15 8L0 31L15 8" fill="none" stroke="#d9341f" stroke-width="3" stroke-dasharray="4 3"/>'},
+ dyado:{skin:'#eab98f',sh:'#d49c70',top:'#fff6e5',top2:'#ead9bf',hair:'#c9c2bd',
+  back:'<ellipse cy="-52" rx="32" ry="28" fill="#c9c2bd"/>',
+  front:'<path d="M-32-58C-32-90 32-90 32-58Z" fill="#6b4a35"/><path d="M-37-57C-22-65 22-65 37-57C30-51-30-51-37-57Z" fill="#4f3526"/>',
+  over:'<path d="M0-31C-6-36-20-33-23-23C-15-27-6-24 0-26C6-24 15-27 23-23C20-33 6-36 0-31Z" fill="#f4f0ec"/>',
+  chest:'<path d="M-50 62C-51 22-40 8-20 3L-7 62Z" fill="#6b4a35"/><path d="M50 62C51 22 40 8 20 3L7 62Z" fill="#573a29"/>'},
+ mama:{skin:'#f3c6a3',sh:'#e2a985',top:'#d9341f',top2:'#a92213',hair:'#5a2e1f',
+  back:'<path d="M-37-46C-40-94 40-94 37-46C36-20 42 0 34 12L-34 12C-42 0-36-20-37-46Z" fill="#5a2e1f"/>',
+  front:'<path d="M-29-46C-30-78-10-82 4-78C24-76 30-64 29-46C22-60 8-64-6-68C-14-62-24-58-29-46Z" fill="#74402c"/>',chest:'<path d="M-14 1C-8 13 8 13 14 1Z" fill="#f3c6a3"/>'},
+ tate:{skin:'#e2ae84',sh:'#cb9067',top:'#f9bd36',top2:'#e09f16',hair:'#2f1d1a',
+  back:'<ellipse cy="-54" rx="32" ry="31" fill="#2f1d1a"/>',
+  front:'<path d="M-30-48C-34-86 34-90 30-48C26-60 20-64 8-64C-6-62-22-64-30-48Z" fill="#2f1d1a"/><path d="M-28-40C-28 0 28 0 28-40C24-28 14-31 0-31C-14-31-24-28-28-40Z" fill="#2f1d1a"/>',chest:'<path d="M-13 1L0 15L13 1Z" fill="#fff"/>'}
+};
+let uid=0;
+function person(k,x,y,s,id){const p=FOLK[k],c='c'+(++uid);return `<g transform="translate(${x} ${y}) scale(${s})"><g class="alive" style="animation-delay:${-x%9*.37}s"><g ${id?`id="p-${k}"`:''} class="${id===2?'cheer':''}">
+<clipPath id="${c}"><path d="M-54 66C-55 16-36 0 0 0C36 0 55 16 54 66Z"/></clipPath>${p.back}
+<path d="M-54 66C-55 16-36 0 0 0C36 0 55 16 54 66Z" fill="${p.top}"/><path clip-path="url(#${c})" d="M20-5C34 20 30 50 24 70H70V-5Z" fill="${p.top2}"/>${p.chest||''}
+<path d="M-11-22H11V2C6 11-6 11-11 2Z" fill="${p.sh}"/><circle cx="-29" cy="-44" r="6" fill="${p.sh}"/><circle cx="29" cy="-44" r="6" fill="${p.sh}"/>
+<ellipse cy="-46" rx="28.500" ry="32" fill="${p.skin}"/>${k==='tate'?p.front:''}
+<g class="eyes" style="animation-delay:${-x%7*.6}s" fill="#3b1a26"><circle cx="-11" cy="-45" r="3.200"/><circle cx="11" cy="-45" r="3.200"/></g>
+<path d="M0-42C-3-37-4-35 1-34" fill="none" stroke="${p.sh}" stroke-width="2.500" stroke-linecap="round"/>
+<g fill="#e9785f" opacity=".45"><circle cx="-18" cy="-33" r="5.500"/><circle cx="18" cy="-33" r="5.500"/></g>
+<path class="mouth-shut" d="M-9-26C-5-19 5-19 9-26" fill="none" stroke="${k==='tate'?'#fff':'#8a2a22'}" stroke-width="3" stroke-linecap="round"/><ellipse class="mouth-open" cy="-23" rx="7.500" ry="6" fill="#7a1c1a"/>
+${k==='tate'?'':p.front}${p.over||''}</g></g></g>`}
+
+// ---------- food
+const plate=(x,y,s=1,inner='')=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="5" rx="42" ry="14" fill="#3b1a26" opacity=".16"/><ellipse rx="42" ry="14" fill="#8a4b24"/><ellipse cy="-1" rx="37" ry="11.500" fill="#f9bd36"/><ellipse cy="-1" rx="31" ry="9" fill="none" stroke="#0f6f70" stroke-width="3" stroke-dasharray="5 4"/><ellipse cy="-1" rx="25" ry="7" fill="#fff3d6"/>${inner}</g>`;
+const salad=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="24" rx="40" ry="9" fill="#3b1a26" opacity=".16"/>
+<g>${[[-26,-2,'#d9341f'],[-12,-9,'#4f9a3c'],[3,-7,'#d9341f'],[18,-8,'#4f9a3c'],[28,-1,'#d9341f'],[-18,-10,'#d9341f'],[11,-13,'#d9341f'],[-3,-14,'#4f9a3c']].map(([a,b,c])=>`<circle cx="${a}" cy="${b}" r="9" fill="${c}"/>`).join('')}</g>
+<path d="M-24-7C-18-30 20-32 26-7C14 0-12 0-24-7Z" fill="#fff"/><path d="M6-23C18-20 23-14 26-7C18-3 8-2 2-3C10-8 11-16 6-23Z" fill="#e9e1da"/>
+<path d="M-44-2H44C42 18 24 27 0 27C-24 27-42 18-44-2Z" fill="#8a4b24"/><path d="M-41 6C-20 13 20 13 41 6" fill="none" stroke="#f9bd36" stroke-width="5"/><path d="M-34 15C-16 21 16 21 34 15" fill="none" stroke="#0f6f70" stroke-width="4" stroke-dasharray="7 5"/></g>`;
+const banitsa=(x,y,s=1,c='')=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="${c}"><ellipse cy="8" rx="56" ry="19" fill="#3b1a26" opacity=".16"/><ellipse cy="3" rx="56" ry="20" fill="#4a4550"/><ellipse rx="51" ry="17" fill="#c9771d"/><ellipse cy="-4" rx="49" ry="16" fill="#f2ab3c"/><path d="M0-4C4-7 10-3 4 0C-6 4-18-2-12-9C-4-16 22-13 24-4C25 7-14 10-28 2C-42-8-16-19 8-17C28-16 42-10 38-1" fill="none" stroke="#bd6a15" stroke-width="3" stroke-linecap="round"/><g class="steam" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M-20-22c-5-7 5-10 0-18"/><path d="M2-24c-5-7 5-10 0-18"/><path d="M22-22c-5-7 5-10 0-18"/></g></g></g>`;
+const bread=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="12" rx="38" ry="8" fill="#3b1a26" opacity=".16"/><path d="M-37 8C-42-20-20-25 0-25C20-25 42-20 37 8C22 15-22 15-37 8Z" fill="#c9771d"/><path d="M-30-6C-25-19-10-21 0-21C10-21 20-20 26-12C10-16-14-15-30-6Z" fill="#eba046"/><g stroke="#8a4b24" stroke-width="3" stroke-linecap="round"><path d="M-18-12l8 14M-2-15l8 15M14-13l7 12"/></g></g>`;
+const glass=(x,y,s=1,cls='')=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="${cls}"><path d="M-10-24H10L7 8H-7Z" fill="#fff" opacity=".72"/><path d="M-9-12H9L7 8H-7Z" fill="#f9bd36"/><path d="M-6-20L-4 4" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/></g></g>`;
+
+// ---------- courtyard
+function yard(people,food,home,cam=''){
+ const leaf=(x,y,r,c)=>`<path transform="translate(${x} ${y}) rotate(${r})" d="M0-15C5-17 8-12 8-9C14-12 18-6 14-1C17 5 10 9 6 7C5 13-5 13-6 7C-10 9-17 5-14-1C-18-6-14-12-8-9C-8-12-5-17 0-15Z" fill="${c}"/>`;
+ const grapes=(x,y,g0)=>`<g transform="translate(${x} ${y})">${[[-8,0],[0,-2],[8,0],[-5,8],[4,8],[0,16]].map(([a,b],i)=>`<circle cx="${a}" cy="${b}" r="6.500" fill="${home?tone(IDS[g0+i]):i%2?'#7a2d63':'#93407a'}"/>`).join('')}<circle cx="-10" cy="-2" r="1.800" fill="#fff" opacity=".6"/></g>`;
+ let vine='';for(let i=0;i<30;i++){if(i%6===0)vine+=(i?'</g>':'')+`<g class="sway" style="animation-delay:${-i*.3}s">`;const x=i*15-10,y=26+((i*37)%30)+(home?46:0);vine+=leaf(x,y,(i*53)%360,['#2f7d3d','#4f9a3c','#6fb548'][i%3])}vine+='</g>';
+ const v=home?46:0;
+ return `<svg class="full ${cam}" viewBox="0 0 400 470" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A family at a table in a village courtyard">
+<defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="#8fd2e2"/><stop offset="1" stop-color="#fdeccb"/></linearGradient><linearGradient id="wl" x2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f3e6d6"/></linearGradient>
+<pattern id="cl" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#fffaf0"/><path d="M0 8h40M8 0v40" stroke="#d9341f" stroke-width="7" opacity=".8"/><path d="M0 22h40M22 0v40" stroke="#d9341f" stroke-width="2" opacity=".55"/></pattern></defs>
+<rect y="-300" width="400" height="780" fill="#8fd2e2"/><rect width="400" height="470" fill="url(#sk)"/><g class="rays" fill="#fff6d8" opacity=".55">${[0,30,60,90,120,150].map(a=>`<rect x="314" y="${(home?150:120)-50}" width="8" height="100" rx="4" transform="rotate(${a} 318 ${home?150:120})"/>`).join('')}</g><circle cx="318" cy="${home?150:120}" r="28" fill="#fff6d8"/>
+<g class="cloud" fill="#fff" opacity=".85"><path d="M20 158C20 142 42 140 46 150C54 132 82 138 80 154C98 150 100 170 86 170H28C14 170 12 160 20 158Z"/></g><g class="cloud" style="animation-delay:-19s;animation-duration:46s" fill="#fff" opacity=".7"><path d="M20 198C20 186 38 184 42 192C48 178 70 184 68 195C82 192 84 206 72 206H26C16 206 14 199 20 198Z"/></g>
+<path d="M130 285L200 196L238 232L292 178L345 236L372 212L420 270V330H130Z" fill="#b7cfd6"/><path d="M276 194L292 178L311 199L300 205L292 196L284 206Z" fill="#fff"/>
+<path d="M120 310C180 244 230 262 270 268C320 240 370 262 420 276V360H120Z" fill="#7fb489"/><path d="M120 330C200 288 300 306 420 300V390H120Z" fill="#5b9a5d"/>
+<path d="M-20 192H166V400H-20Z" fill="url(#wl)"/><path d="M-20 192H166V256H-20Z" fill="#8a4b24"/><path d="M-20 204H166M-20 218H166M-20 232H166M-20 246H166" stroke="#6b3719" stroke-width="2.500"/>
+<path d="M-30 196L14 146H142L184 196Z" fill="#d1492a"/><path d="M-30 196H184L176 187H-22Z" fill="#a93519"/><g stroke="#a93519" stroke-width="3" opacity=".7"><path d="M34 148L22 188M58 148L51 188M82 148V188M106 148L113 188M130 148L142 188"/></g>
+<path d="M172 194L184 196V204H160Z" fill="#6b3719"/>
+<g fill="#fdeccb" stroke="#4f2a14" stroke-width="5"><rect x="18" y="208" width="36" height="36"/><rect x="96" y="208" width="36" height="36"/></g><path d="M36 208v36M114 208v36" stroke="#4f2a14" stroke-width="3"/>
+<g fill="#d9341f">${[20,30,40,50,98,108,118,128].map((x,i)=>`<circle cx="${x}" cy="${248+(i%2)*3}" r="5"/>`).join('')}</g>
+<path d="M-20 378H420V480H-20Z" fill="#e8c79b"/>
+<g fill="#6b3719"><rect x="374" y="${40+v}" width="12" height="350"/><rect x="-20" y="${34+v}" width="440" height="11"/></g>${vine}${[[60,84,0],[205,76,6],[338,88,12]].map(([x,y,n])=>`<g class="sway" style="animation-delay:${-n*.2}s">${grapes(x,y+v,n)}</g>`).join('')}
+${people}
+<path d="M-20 372H420V480H-20Z" fill="url(#cl)"/><path d="M-20 372H420V379H-20Z" fill="#fff"/><path d="M-20 440H420V480H-20Z" fill="#3b1a26" opacity=".1"/>
+${food}${home?'<g class="fly"><path class="wing l" d="M0 0C-14-14-20 2-3 6Z" fill="#d9341f"/><path class="wing r" d="M0 0C14-14 20 2 3 6Z" fill="#f9bd36"/><path d="M0-3V8" stroke="#3b1a26" stroke-width="2" stroke-linecap="round"/></g>':''}</svg>`}
+
+// ---------- letters drawn as things
+const L=(ch,c,x)=>`<svg viewBox="0 0 160 160" aria-hidden="true"><text class="ch" x="80" y="136" text-anchor="middle" font-family="Rubik,Avenir Next,sans-serif" font-weight="900" font-size="150" fill="${c}"><tspan>${ch}</tspan></text><g class="ob">${x}</g></svg>`;
+const LET={
+ 'А':{at:[0,14,1.15],s:'Sounds like the “a” in father.',w:'ангел',t:'<b>an</b>gel',e:'angel',a:'angel',bg:'#0f6f70',d:L('А','#fff','<ellipse cx="80" cy="17" rx="27" ry="8" fill="none" stroke="#f9bd36" stroke-width="7"/><path d="M36 78C10 62 6 88 24 98C12 104 22 118 34 110ZM124 78C150 62 154 88 136 98C148 104 138 118 126 110Z" fill="#a9dde6"/>')},
+ 'М':{at:[0,34],s:'Sounds like the “m” in mum.',w:'мама',t:'<b>ma</b>ma',e:'mum',a:'mama',bg:'#d9341f',d:L('М','#fff','<path d="M80 72C62 54 48 34 64 27C74 23 80 34 80 38C80 34 86 23 96 27C112 34 98 54 80 72Z" fill="#f9bd36"/>')},
+ 'Т':{at:[0,58],s:'Sounds like the “t” in top.',w:'торта',t:'<b>tor</b>ta',e:'cake',a:'torta',bg:'#f9bd36',d:L('Т','#3b1a26','<path d="M50 8H110V32H50Z" fill="#fff"/><path d="M50 8H110V18C104 25 98 25 94 18C89 25 83 25 79 18C74 25 68 25 64 18C59 25 54 25 50 18Z" fill="#d9341f"/><path d="M80 8V-4" stroke="#0f6f70" stroke-width="5"/>')},
+ 'Е':{at:[-36,34],s:'Sounds like the “e” in bed, never “ee”.',w:'есен',t:'<b>e</b>sen',e:'autumn',a:'esen',bg:'#e88a2a',d:L('Е','#3b1a26','<g transform="translate(116 46) rotate(28)"><path d="M0-30C16-14 18 8 0 24C-18 8-16-14 0-30Z" fill="#d9341f"/><path d="M0-22V36M0-6L9-13M0 6L-10-2" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/></g>')},
+ 'К':{at:[-30,36],s:'Sounds like the “k” in kite.',w:'котка',t:'<b>kot</b>ka',e:'cat',a:'kotka',bg:'#a9dde6',d:L('К','#3b1a26','<g transform="translate(110 46)"><path d="M-22-6L-20-32L-6-20H6L20-32L22-6C22 22-22 22-22-6Z" fill="#e88a2a"/><g fill="#3b1a26"><circle cx="-8" cy="-5" r="3"/><circle cx="8" cy="-5" r="3"/><path d="M-3 2H3L0 6Z"/></g><path d="M-12 5L-28 2M-12 8L-27 11M12 5L28 2M12 8L27 11" stroke="#fff" stroke-width="2"/></g>')},
+ 'О':{at:[0,-2],s:'A short “o”, as in or.',w:'очи',t:'o<b>chi</b>',e:'eyes',a:'ochi',bg:'#7a2d63',d:L('О','#fff','<g><ellipse cx="69" cy="82" rx="9" ry="13" fill="#f9bd36"/><ellipse cx="91" cy="82" rx="9" ry="13" fill="#f9bd36"/><circle cx="71" cy="84" r="4.5" fill="#3b1a26"/><circle cx="89" cy="84" r="4.5" fill="#3b1a26"/></g>')}
+};
+const bust=k=>`<svg viewBox="-70 -112 140 178" role="img" aria-label="">${person(k,0,0,1)}</svg>`;
+
+// ---------- lessons
+const baba=()=>person('baba',200,322,1.75,1), dyado=()=>person('dyado',200,322,1.75,1);
+const both=()=>person('dyado',290,318,1.35,1)+person('baba',112,318,1.35,1);
+const glasses=c=>c?`<g transform="translate(142 424) scale(1.150)"><g class="gl">${glass(0,0)}</g></g><g transform="translate(222 430) scale(1.150)"><g class="gr">${glass(0,0)}</g></g><g class="spark" stroke="#fff" stroke-width="5" stroke-linecap="round"><path transform="translate(-17 0)" d="M199 288v-18M222 296l12-13M176 296l-12-13M230 316h18M168 316h-18"/></g>`:glass(142,424,1.150)+glass(222,430,1.150);
+const table=s=>salad(70,408,.95)+(s.b?banitsa(300,418,.95,s.serve?'serve':''):bread(300,412,.95))+(s.g?glasses(s.go):'');
+const wave='#a9dde6';
+const CH={
+ letters:{name:'First letters',learn:['hello','А','М','Т','Е','К','О','мама','тате'],steps:[
+  {k:'echo',id:'hello',who:'baba',a:'dobredoshli',line:'Добре дошли! Заповядайте!',le:'Welcome! Come in!',h:'Baba welcomes you. Greet her.'},
+  {k:'letter',l:'А'},{k:'letter',l:'М'},{k:'letter',l:'Т'},
+  {k:'pick',l:'Т',o:['М','Т','А']},{k:'pick',l:'А',o:['А','М','Т']},
+  {k:'letter',l:'Е'},{k:'letter',l:'К'},{k:'letter',l:'О'},
+  {k:'pick',l:'К',o:['О','К','Е']},{k:'pick',l:'М',o:['Т','Е','М']},{k:'pick',l:'Е',o:['Е','К','А']},{k:'pick',l:'О',o:['А','О','К']},
+  {k:'build',w:'мама',p:'mama',a:'mama',en:'mum',pool:['а','т','м','а','м'],bg:'#f9bd36'},
+  {k:'build',w:'тате',p:'tate',a:'tate',en:'dad',pool:['е','к','т','а','т'],bg:'#0f6f70'},
+  {k:'talk',id:'hello',who:'baba',a:'dobarden',line:'Добър ден!',le:'Good day!'},
+  {k:'end',h:'You just read Bulgarian',p:'Мама and тате have joined the table.'}]},
+ talk:{name:'Small talk',learn:['well','andyou','meet'],steps:[
+  {k:'talk',id:'hello',who:'baba',a:'dobarden',line:'Добър ден!',le:'Good day!'},
+  {k:'echo',id:'well',who:'baba',a:'kaksi',line:'Как си?',le:'How are you?',h:'She asks how you are.'},
+  {k:'echo',id:'andyou',who:'baba',h:'Now ask her back, politely.'},
+  {k:'pick',l:'К',o:['К','Т','М']},
+  {k:'talk',id:'well',who:'baba',a:'kaksi',line:'Как си?',le:'How are you?'},
+  {k:'echo',id:'meet',who:'dyado',h:'Dyado sits down. You have not met before.'},
+  {k:'talk',id:'andyou',who:'baba',cue:'You told Baba you are well. Now ask her back'},
+  {k:'talk',id:'meet',who:'dyado',cue:"Shake hands. Say it's nice to meet him"},
+  {k:'end',h:'You made small talk',p:'You answered from memory. There is now a glass at your place.'}]},
+ meal:{name:'Family meal',learn:['cheers','thanks','tasty','yes','dinner'],steps:[
+  {k:'echo',id:'cheers',both:1,who:'dyado',g:1,a:'haydenazdrave',line:'Хайде, наздраве!',le:'Come on, cheers!',h:'Dyado lifts his glass. Join in.'},
+  {k:'echo',id:'thanks',both:1,who:'baba',g:1,b:1,serve:1,a:'banitsa',line:'Добър апетит! Заповядай, вземи си баница.',le:'Enjoy! Here, have some banitsa.',h:'Baba serves you. Thank her.'},
+  {k:'echo',id:'tasty',both:1,who:'baba',g:1,b:1,h:'Take a bite. Tell her what you think.'},
+  {k:'talk',id:'cheers',both:1,who:'dyado',g:1,b:1,clink:1,a:'haydenazdrave',line:'Хайде, наздраве!',le:'Come on, cheers!'},
+  {k:'echo',id:'yes',both:1,who:'baba',g:1,b:1,a:'oshte',line:'Още малко?',le:'A little more?',h:'She offers you more.'},
+  {k:'talk',id:'tasty',both:1,who:'baba',g:1,b:1},
+  {k:'echo',id:'dinner',both:1,who:'baba',g:1,b:1,h:'Time to go. Leave them smiling.'},
+  {k:'talk',id:'yes',both:1,who:'baba',g:1,b:1,a:'oshte',line:'Още малко?',le:'A little more?'},
+  {k:'talk',id:'thanks',both:1,who:'baba',g:1,b:1},
+  {k:'talk',id:'dinner',both:1,who:'baba',g:1,b:1},
+  {k:'end',h:'You got through dinner',p:'Five new phrases, each said from memory. The banitsa stays out for you.'}]}
+};
+let ch=null,i=0,run=[];
+function open(k){ch=k;i=0;run=k==='review'?review():CH[k].steps.map(x=>({...x}));step()}
+/** A short mixed review: what is due first, then the weakest. */
+function review(){
+ const ids=IDS.filter(x=>mem[x]).sort((a,b)=>mem[a].due-mem[b].due||mem[a].s-mem[b].s);
+ const words=ids.filter(x=>P[x]).slice(0,5),let2=ids.filter(x=>LET[x]).slice(0,3),out=[];
+ for(let n=0;n<5;n++){const w=words[n],l=let2[n];
+  if(w)out.push({k:'talk',id:w,who:['meet','cheers'].includes(w)?'dyado':'baba',g:['cheers'].includes(w),b:1});
+  if(l){const o=Object.keys(LET).filter(x=>x!==l).sort(()=>Math.random()-.5).slice(0,2);o.splice(Math.random()*3|0,0,l);out.push({k:'pick',l,o})}}
+ return [...out,{k:'end',h:'The vine is looked after',p:'What you remembered on its due day has ripened. The rest will come back tomorrow.'}];
+}
+
+function home(){
+ stop();
+ const all=done.letters&&done.talk&&done.meal,due=IDS.filter(x=>mem[x]&&mem[x].due<=Date.now()).length;
+ const next=due?'review':!done.letters?'letters':!done.talk?'talk':!done.meal?'meal':'review';
+ const folk=(done.letters?`<g class="rise">${person('mama',76,324,.86)}${person('tate',326,324,.86)}</g>`:'')+person('baba',done.letters?156:140,318,1)+person('dyado',done.letters?246:262,318,1);
+ const food=salad(84,404,.9)+bread(312,410,.9)+plate(140,442,.9)+plate(268,444,.9)+(done.meal?banitsa(202,410,.9):'')+(done.talk?glass(134,412)+glass(270,412):'');
+ const T=due?[`${due} ${due===1?'grape is':'grapes are'} ready to ripen`,'Remember them today and they will last longer.']:{letters:['Come and sit with us','Start with six letters you nearly know already.'],talk:['Say hello to Baba','Answer aloud, from memory.'],meal:['Dinner is ready','Raise a glass, taste the banitsa, say thank you.'],review:['Everyone is at the table','Mix up what you know, or play a part again.']}[next];
+ const got=IDS.filter(x=>mem[x]).length;
+ app.innerHTML=`<div class="screen home"><div class="scene">${yard(folk,food,1)}<div class="brand" lang="bg">Говори</div><button class="vinebtn" aria-label="Your vine, ${got} of ${IDS.length} learned"><svg viewBox="0 0 30 32" aria-hidden="true"><path d="M15 9C15 4 18 2 22 2" stroke="#2f7d3d" stroke-width="3" fill="none"/><g fill="#93407a"><circle cx="9" cy="13" r="5"/><circle cx="20" cy="13" r="5"/><circle cx="14.500" cy="20" r="5"/><circle cx="14.500" cy="27" r="4"/></g></svg>${got}</button></div>
+ <div class="panel"><div><h1>${T[0]}</h1><p>${T[1]}</p></div>
+ <div class="stops">${[['letters','Аа','First letters'],['talk','Как?','Small talk'],['meal','Още!','Family meal']].map(([k,b,n])=>`<button class="stop ${done[k]?'done':''}" data-c="${k}"><b lang="bg">${b}</b>${n}</button>`).join('')}</div>
+ <button class="btn" data-c="${next}">${next==='review'?(due?'Look after the vine':'Practise a mix'):'Start '+CH[next].name.toLowerCase()}</button></div></div>`;
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>open(b.dataset.c));
+ $('.vinebtn').onclick=vine;
+}
+const bunch=(fresh=[])=>{const at=[[60,34],[96,28],[132,34],[42,62],[78,60],[114,60],[150,62],[60,90],[96,88],[132,90],[76,117],[116,117],[96,144],[24,40],[168,40],[60,118],[132,118]];
+ return `<svg class="bunch" viewBox="0 0 192 168" role="img" aria-label="Your vine"><path d="M96 28C96 10 108 4 126 4" stroke="#6b3719" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M60 14C74-4 98 2 96 20C80 28 66 26 60 14Z" fill="#4f9a3c"/>${IDS.map((id,n)=>`<g class="${fresh.includes(id)?'ripe':''}" style="animation-delay:${.35+fresh.indexOf(id)*.14}s"><circle cx="${at[n][0]}" cy="${at[n][1]}" r="17" fill="${tone(id)}"/><circle cx="${at[n][0]-6}" cy="${at[n][1]-6}" r="4" fill="#fff" opacity=".55"/></g>`).join('')}</svg>`};
+function vine(){
+ const got=IDS.filter(x=>mem[x]);
+ const when=m=>{const d=Math.ceil((m.due-Date.now())/DAY);return d<=0?'Ready now':d===1?'Tomorrow':`In ${d} days`};
+ app.innerHTML=`<div class="sheet"><button class="close" aria-label="Close your vine">✕</button><h1>Your vine</h1><p class="en">Each grape is a letter, word or phrase. It ripens when you remember it on a later day.</p>${bunch()}
+ ${got.length?got.map(id=>`<div class="it"><u style="background:${tone(id)}"></u><div><strong lang="bg">${label(id)[0]}</strong><br><span class="en">${label(id)[1]}</span></div><span class="note">${when(mem[id])}</span></div>`).join(''):'<p>Nothing is growing yet. Your first lesson plants nine.</p>'}
+ ${got.length?'<button class="btn" id="mix">Practise a mix</button>':''}</div>`;
+ $('.close').onclick=home;if(got.length)$('#mix').onclick=()=>open('review');
+}
+function shell(bg,stage,foot,cls=''){
+ app.innerHTML=`<div class="screen lesson ${cls}" style="--bg:${bg}"><div class="top"><button class="close" aria-label="Close lesson">✕</button><div class="bar"><i style="width:${100*i/(run.length-1)}%"></i></div></div><div class="stage">${stage}</div><div class="foot">${foot}</div></div>`;
+ $('.close').onclick=home;
+}
+const next=()=>{i++;step()};
+const pos=x=>`--dx:${x.at[0]}px;--dy:${x.at[1]}px${x.at[2]?`;--z:${x.at[2]}`:''}`;
+const tail=s=>s.both?(s.who==='baba'?'28%':'72%'):'50%';
+const bubble=s=>s.line?`<div class="say" style="--tail:${tail(s)}"><button class="spk" id="again" aria-label="Hear it again">${SPK}</button><div><div class="bg" lang="bg">${s.line}</div><small>${s.le}</small></div></div>`:'';
+const cam=s=>s.both?(s.who==='baba'?'cam-l':'cam-r'):'cam-c';
+const scene=(s,x={})=>yard(s.both?both():s.who==='dyado'?dyado():baba(),table({...s,...x}),0,cam(s))+bubble(s);
+/** The phrase by syllables: Cyrillic above its sound, a wide mark over the stress. */
+function syl(p){const B=p.bg.split(' '),T=p.tr.split(' ');
+ return `<div class="sy" role="text" aria-label="${plain(p.bg)}">${B.map((w,a)=>{const t=(T[a]||'').split('-');return `<span class="wd" aria-hidden="true">${w.split('-').map((x,n)=>`<span class="s ${x[0]==='*'?'st':''}"><b lang="bg">${x.replace('*','')}</b><i>${(t[n]||'').replace('*','')}</i></span>`).join('')}</span>`}).join('')}</div>`}
+/** Each tap on "Hear it" uses the next recorded voice, where there is more than one. */
+const hearer=p=>{let n=0;const v=[p.sa,...(p.alt?[p.alt]:[])];return ()=>play(v[n++%v.length],null,p.n)};
+const fly=(b,to)=>{const a=b.getBoundingClientRect(),z=to.getBoundingClientRect();to.animate?.([{transform:`translate(${a.left-z.left}px,${a.top-z.top}px)`},{transform:'none'}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:320,easing:'cubic-bezier(.3,.9,.3,1.150)'})};
+
+function step(){
+ const s=run[i],here=()=>run[i]===s;stop();
+ if(s.k==='echo'){
+  const p=P[s.id],hear=hearer(p);
+  shell(wave,scene(s),`<h2>${s.h}</h2><div>${syl(p)}<p class="en" style="margin-top:4px">${p.en}</p></div><div class="row"><button class="btn alt" id="hear">Hear it</button><button class="btn" id="ok">I said it</button></div>`);
+  $('#hear').onclick=hear;$('#ok').onclick=next;$('#again')&&($('#again').onclick=()=>play(s.a,s.who));
+  (async()=>{if(s.a)await play(s.a,s.who);if(here()&&$('#hear'))hear()})();
+ }
+ if(s.k==='letter'){
+  const x=LET[s.l];
+  shell(x.bg,`<div class="big" style="${pos(x)}">${x.d}</div>`,`<div><div class="bg" lang="bg">${s.l} ${s.l.toLowerCase()}</div><div class="tr">${x.t} · ${x.e}</div></div><p class="en">${x.s}</p><div class="row"><button class="btn alt" id="hear">Hear it</button><button class="btn" id="ok">Next</button></div>`,'wipe');
+  play(x.a);$('#hear').onclick=()=>play(x.a);$('#ok').onclick=next;
+ }
+ if(s.k==='pick'){
+  const x=LET[s.l];
+  shell(x.bg,`<div class="only" style="${pos(x)}">${x.d}</div>`,`<h2>Which letter does it start with?</h2><div class="row" style="grid-template-columns:48px 1fr;align-items:center;grid-auto-flow:row"><button class="spk" id="again" aria-label="Hear the word">${SPK}</button><div class="tr" id="w" aria-live="polite">Listen</div></div><div class="opts">${s.o.map(o=>`<button class="tile" lang="bg">${o}</button>`).join('')}</div>`);
+  $('#again').onclick=()=>play(x.a);play(x.a);let ok=0,miss=0;
+  app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(ok)return;if(b.textContent!==s.l){b.classList.add('no','bad');b.disabled=true;play(x.a);
+    if(!miss++){know(s.l,false);if(!s.again)run.splice(Math.min(i+3,run.length-1),0,{...s,again:1,o:[...s.o].reverse()})}return}
+   ok=1;if(!miss)know(s.l,true);b.classList.add('yes');$('.only').className='whole';$('#w').innerHTML=`<strong lang="bg">${x.w}</strong> · ${x.e}`;play(x.a);setTimeout(()=>{if(here()&&$('.tile'))next()},1700)});
+ }
+ if(s.k==='build'){
+  let got=0;
+  shell(s.bg,`<div class="pic">${bust(s.p)}</div><div class="slots" aria-live="polite">${[...s.w].map(()=>'<span class="slot" lang="bg"></span>').join('')}</div>`,`<h2>Listen, then build the word for ${s.en}</h2><div class="opts" style="grid-template-columns:repeat(5,minmax(0,1fr))">${s.pool.map(o=>`<button class="tile" lang="bg">${o}</button>`).join('')}</div><button class="btn" id="ok" disabled>Continue</button>`);
+  play(s.a);const slots=app.querySelectorAll('.slot');
+  app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(b.textContent!==s.w[got]){play(s.a);b.classList.add('no','bad');setTimeout(()=>b.classList.remove('no','bad'),500);return}
+   const t=slots[got++];t.textContent=b.textContent;t.classList.add('f');fly(b,t);b.disabled=true;b.style.visibility='hidden';if(got===s.w.length){know(s.w,true);play(s.a);$('#ok').disabled=false;$('#ok').focus()}});
+  $('#ok').onclick=next;
+ }
+ if(s.k==='talk'){
+  const p=P[s.id],hear=hearer(p);
+  const again=()=>$('#again')&&($('#again').onclick=()=>play(s.a,s.who));
+  shell(wave,scene(s),`<div><p class="en">Your turn</p><h2>${s.cue||p.cue}</h2></div><p class="note">Say it out loud before you look.</p><button class="btn ring" id="show">Check me</button>`);
+  again();if(s.a)play(s.a,s.who);
+  $('#show').onclick=()=>{
+   shell(wave,scene({...s,serve:0},{go:s.clink}),`${syl(p)}<button class="btn alt" id="hear">${p.alt?'Hear another voice':'Hear it'}</button><div class="row"><button class="btn alt" id="no">Not yet</button><button class="btn" id="ok">I had it</button></div>`);
+   $('.say')&&($('.say').style.animation='none');again();$('#hear').onclick=hear;hear();
+   $('#ok').onclick=()=>{know(s.id,true);next()};
+   $('#no').onclick=()=>{know(s.id,false);if((s.tries||0)<2)run.splice(Math.min(i+3,run.length-1),0,{...s,tries:(s.tries||0)+1});next()};
+  };
+ }
+ if(s.k==='end'){
+  if(ch!=='review'){done[ch]=1;save()}
+  const fresh=ch==='review'?IDS.filter(x=>mem[x]):CH[ch].learn.filter(x=>mem[x]);
+  const folk=person('mama',76,324,.86,2)+person('tate',326,324,.86,2)+person('baba',156,318,1,2)+person('dyado',246,318,1,2);
+  shell('#f9bd36',yard(done.letters?folk:person('baba',140,318,1,2)+person('dyado',262,318,1,2),salad(84,404,.9)+bread(318,410,.9)+(done.meal?banitsa(202,414,.9):plate(200,420))),`<div style="display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center">${bunch(fresh).replace('class="bunch"','class="bunch" style="width:116px;margin:0"')}<div><h2 style="margin-bottom:6px">${s.h}</h2><p>${s.p}</p></div></div><button class="btn" id="ok">Back to the table</button>`);
+  $('#ok').onclick=home;
+ }
+}
+home();
+}
+</script>
+</body>
+</html>
